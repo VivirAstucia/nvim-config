@@ -11,6 +11,8 @@ local ensure_installed = {
   "json",
   "lua",
   "markdown",
+  "markdown_inline",
+  "ocaml",
   "python",
   "sh",
   "toml",

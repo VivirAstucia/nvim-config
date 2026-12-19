@@ -1,0 +1,30 @@
+# UltiSnips snippets: expand with <C-j>, jump with <C-j>/<C-k>
+
+snippet let "top-level function"
+let ${1:name} ${2:args} =
+	$0
+endsnippet
+
+snippet match "match expression"
+match ${1:expr} with
+| ${2:pattern} -> ${0}
+endsnippet
+
+snippet mli "interface stub"
+type t
+
+val ${1:f} : ${2:unimplemented}$0
+endsnippet
+
+snippet test "inline test (ppx_jane)"
+let%test "${1:name}" =
+	$0
+endsnippet
+
+snippet lm "list map"
+List.map ${1:f} ${2:xs}$0
+endsnippet
+
+snippet fold "list fold"
+List.fold_left ${1:f} ${2:init} ${3:xs}$0
+endsnippet

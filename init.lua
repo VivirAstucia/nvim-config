@@ -30,3 +30,4 @@ require("diagnostic-conf")
 require("ui")
 
 require("custom")
+vim.opt.rtp:prepend("/home/prraj/.opam/default/share/ocp-indent/vim")

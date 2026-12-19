@@ -47,6 +47,10 @@ local plugin_specs = {
         testcases_single_file_format = "$(FNOEXT).testcases",
         run_command = {
           python = { exec = "python", args = { "$(FNAME)" } },
+          ocaml = { exec = "./_build/default/$(FNOEXT).exe", args = {} },
+        },
+        compile_command = {
+          ocaml = { exec = "dune", args = { "build", "--root", ".", "--display=quiet", "./$(FNOEXT).exe" } },
         },
       })
     end,
@@ -58,7 +62,7 @@ local plugin_specs = {
   config = function()
     require("copilot").setup({
       suggestion = {
-        enabled = false,
+        enabled = true,
         auto_trigger = true,
         debounce = 75,
         keymap = {

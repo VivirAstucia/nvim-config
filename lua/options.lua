@@ -31,6 +31,11 @@ opt.updatetime = 500 -- For CursorHold events
 
 -- Clipboard settings, always use clipboard for all delete, yank, change, put
 -- operation, see https://stackoverflow.com/q/30691466/6064933
+-- Over ssh there is no local clipboard provider, so fall back to OSC52
+-- ( kitty receives it via kitten ssh and updates the local clipboard )
+if vim.env.SSH_CONNECTION ~= nil then
+  vim.g.clipboard = "osc52"
+end
 if fn["provider#clipboard#Executable"]() ~= "" then
   opt.clipboard:append("unnamedplus")
 end

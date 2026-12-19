@@ -293,6 +293,22 @@ api.nvim_create_autocmd("BufWritePost", {
   end,
 })
 
+-- format OCaml files on save via ocamllsp (ocamlformat)
+api.nvim_create_autocmd("BufWritePre", {
+  group = api.nvim_create_augroup("ocaml_format_on_save", { clear = true }),
+  pattern = { "*.ml", "*.mli" },
+  desc = "Format OCaml on save",
+  callback = function(ev)
+    local clients = vim.lsp.get_clients({ bufnr = ev.buf, name = "ocamllsp" })
+    if #clients == 0 then
+      return
+    end
+    local view = fn.winsaveview()
+    vim.lsp.buf.format({ bufnr = ev.buf, async = false, timeout_ms = 5000 })
+    fn.winrestview(view)
+  end,
+})
+
 api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
   group = api.nvim_create_augroup("auto_save", { clear = true }),
   pattern = { "*" },

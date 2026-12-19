@@ -126,6 +126,8 @@ local enabled_lsp_servers = {
   golangci_lint_ls = { exe = "golangci-lint-langserver", optional = true },
   gopls = { exe = "gopls", optional = true },
 
+  ocamllsp = { exe = "ocamllsp", optional = false },
+
   lua_ls = { exe = "lua-language-server", optional = false },
 
   pyright = { exe = "pyright-langserver", optional = false },

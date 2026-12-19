@@ -253,6 +253,54 @@ class UnionFind:
         return self.size[self.find(a)]
 endsnippet
 
+snippet fenwickTree "fenwicktree" b
+class FenwickTree:
+    def __init__(self, n):
+        self.n = n
+        self.tree = [0]*(n+2)
+
+    def update(self, idx, val):
+        while idx <= self.n:
+            self.tree[idx] += val
+            idx += idx & -idx
+
+    def range_update(self, l, r, val):
+        self.update(l, val)
+        self.update(r+1, -val)
+
+    def query(self, idx):
+        res = 0
+        while idx > 0:
+            res += self.tree[idx]
+            idx -= idx & -idx
+        return res
+
+    def range_query(self, l, r):
+        return self.query(r) - self.query(l-1)
+endsnippet
+
+snippet "fenwick_kth_one" "kth order statistics for fenwick" b
+# 2. Find K-th element (1-based rank, 1-indexed value returned)
+def find_kth(self, k):
+    """
+    Finds the 1-indexed value of the k-th smallest inserted element in O(log N).
+    Returns None if k > total inserted elements or k <= 0.
+    """
+    idx = 0
+    curr_sum = 0
+    mask = self.max_pow2
+
+    while mask > 0:
+        next_idx = idx + mask
+        if next_idx <= self.n and curr_sum + self.tree[next_idx] < k:
+            idx = next_idx
+            curr_sum += self.tree[idx]
+        mask >>= 1
+
+    ans = idx + 1
+    return ans if ans <= self.n and self.query(ans) >= k else None
+endsnippet
+
 snippet segment_tree "Segment tree" b
 class SegmentTree:
     def __init__(self, A, d=0, f=lambda a, b: a + b):
@@ -414,37 +462,57 @@ def bfs01(adj, n, src):
     return dist
 endsnippet
 
-snippet lazy_st "Iterative Lazy Segment Tree (Range Add, Range Max)" b
+snippet lazy_st "Iterative Lazy Segment Tree (Range Add/Set, Range Max/Min)" b
 class LazyST:
-    def __init__(self, A):
-        self.n = len(A)
-        self.h = self.n.bit_length()
-        self.t = [0] * (2 * self.n)
-        self.d = [0] * self.n  # lazy array
+    # Configure: QUERY = max or min, IDENTITY = -inf for max / inf for min
+    # UPDATE: add = lambda a, v: a + v, set = lambda a, v: v
+    QUERY = max
+    IDENTITY: float = float('-inf')
+    UPDATE = lambda a, v: a + v
+
+    def __init__(self, A: list[int]):
+        """Build tree from A; all ranges are half-open [l, r)."""
+        self.n: int = len(A)
+        self.h: int = self.n.bit_length()
+        self.q = type(self).QUERY
+        self.u = type(self).UPDATE
+        self.t: list[int] = [0] * (2 * self.n)
+        self.d: list = [None] * self.n  # lazy funcs
         self.t[self.n:] = A
         for i in range(self.n - 1, 0, -1):
-            self.t[i] = max(self.t[i<<1], self.t[i<<1|1])
+            self.t[i] = self.q(self.t[i<<1], self.t[i<<1|1])
 
-    def apply(self, p, v):
-        self.t[p] += v
+    def apply_fn(self, p: int, f) -> None:
+        """Apply f to node p and compose into its lazy tag."""
+        self.t[p] = f(self.t[p])
         if p < self.n:
-            self.d[p] += v
+            old = self.d[p]
+            self.d[p] = f if old is None else (lambda x: f(old(x)))
 
-    def build(self, p):
+    def apply(self, p: int, v: int) -> None:
+        """Apply UPDATE(., v) to node p."""
+        self.apply_fn(p, lambda x: self.u(x, v))
+
+    def build(self, p: int) -> None:
+        """Recompute ancestors of node p."""
         while p > 1:
             p >>= 1
-            self.t[p] = max(self.t[p<<1], self.t[p<<1|1]) + self.d[p]
+            self.t[p] = self.q(self.t[p<<1], self.t[p<<1|1])
+            if self.d[p] is not None:
+                self.t[p] = self.d[p](self.t[p])
 
-    def push(self, p):
+    def push(self, p: int) -> None:
+        """Push pending lazy funcs down to node p."""
         for s in range(self.h, 0, -1):
             i = p >> s
-            if self.d[i]:
-                self.apply(i<<1, self.d[i])
-                self.apply(i<<1|1, self.d[i])
-                self.d[i] = 0
+            f = self.d[i]
+            if f is not None:
+                self.apply_fn(i<<1, f)
+                self.apply_fn(i<<1|1, f)
+                self.d[i] = None
 
-    def upd(self, l, r, v):
-        # Add v to range [l, r)
+    def upd(self, l: int, r: int, v: int) -> None:
+        """Range update on [l, r) with v."""
         l += self.n
         r += self.n
         l0, r0 = l, r - 1
@@ -462,20 +530,20 @@ class LazyST:
         self.build(l0)
         self.build(r0)
 
-    def qry(self, l, r):
-        # Max in range [l, r)
+    def qry(self, l: int, r: int) -> int:
+        """Range query on [l, r)."""
         l += self.n
         r += self.n
         self.push(l)
         self.push(r - 1)
-        res = float('-inf')
+        res = self.IDENTITY
         while l < r:
             if l & 1:
-                res = max(res, self.t[l])
+                res = self.q(res, self.t[l])
                 l += 1
             if r & 1:
                 r -= 1
-                res = max(res, self.t[r])
+                res = self.q(res, self.t[r])
             l >>= 1
             r >>= 1
         return res
@@ -522,6 +590,17 @@ def cycle_composition(rns_cycles:list[list], n:int) -> list:
         for i in range(len(cycle)-1):
             res[cycle[i]] = cycle[i+1]
     return res
+endsnippet
+
+snippet xor_basis "make a vector basis" b
+basis = []
+cb = float('inf')
+for num in x:
+    for x in basis:
+        if num&(1<<(x.bit_length()-1)):
+            num ^= x
+    if num: basis.append(num)
+
 endsnippet
 
 snippet dfs "stack dfs template" b
@@ -674,6 +753,53 @@ def mat_pow(K, p, MOD):
         p >>= 1
     return ans
 endsnippet
+
+snippet trie "xor_trie" b
+class Trie:
+    def __init__(self, max_size, max_num = 10**18):
+        self.max_size = max_size + 5
+        self.max_bit = max_num.bit_length()
+        total = self.max_size * self.max_bit
+
+        self.left = [-1] * total
+        self.right = [-1] * total
+        self.count = [0] * total
+        self.len = 1
+
+    def insert(self, num:int):
+        nodes = [self.left, self.right]
+        curr = 0
+        for bit in range(self.max_bit, -1, -1):
+            x = (num>>bit)&1
+            if nodes[x][curr] == -1:
+                nodes[x][curr] = self.len
+                self.len += 1
+            curr = nodes[x][curr]
+            self.count[curr] += 1
+
+    def delete(self, num:int):
+        nodes = [self.left, self.right]
+        curr = 0
+        for bit in range(self.max_bit, -1, -1):
+            x = (num>>bit)&1
+            curr = nodes[x][curr]
+            self.count[curr] -= 1
+
+    def max_xor(self, num:int):
+        nodes = [self.left, self.right]
+        curr = cand = 0
+        for bit in range(self.max_bit, -1, -1):
+            x = (num>>bit)&1
+            if (temporary:=nodes[x^1][curr]) != -1 and self.count[temporary] > 0:
+                curr = temporary
+                cand += (x^1)<<bit
+            elif (temporary:=nodes[x][curr]) != -1 and self.count[temporary] > 0:
+                curr = temporary
+                cand += x<<bit
+            else: assert False
+        return num^cand
+endsnippet
+
 
 snippet skip_list "Ordered Set" b
 import random
